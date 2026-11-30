@@ -8,7 +8,7 @@ import { RotateCcw, Eye, Check, X } from "lucide-react";
 import { SearchableSelect, Modal, inputCls, money } from "@/modules/stock/shared/StockSharedUI";
 import { paymentTermShort, paymentTermLabel } from "@/modules/stock/shared/paymentTerms";
 import { APPROVAL_STATUS } from "@/modules/stock/shared/paymentStatus";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { ADJUSTMENT_META } from "@/modules/stock/invoiceList/AdjustmentPopups";
 import DebitNoteQueue from "@/modules/stock/invoiceList/DebitNoteQueue";
 
@@ -239,17 +239,9 @@ const DecisionPopup = ({ row, onClose, onDone }) => {
 /* ============================================================= */
 
 const PaymentApprovalComp = () => {
-  const { permissions, isAdmin } = usePermissions();
-  const canApprove = useMemo(() => {
-    if (isAdmin) return true;
-    const mod = (permissions || []).find((m) => m.moduleKey === "payment-approval");
-    return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes("APPROVE");
-  }, [permissions, isAdmin]);
-  const canApproveDn = useMemo(() => {
-    if (isAdmin) return true;
-    const mod = (permissions || []).find((m) => m.moduleKey === "payment-approval");
-    return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes("APPROVE_DEBIT_NOTE");
-  }, [permissions, isAdmin]);
+  const can = useCan();
+  const canApprove = can("payment-approval", "APPROVE");
+  const canApproveDn = can("payment-approval", "APPROVE_DEBIT_NOTE");
 
   // Payments, or debit notes waiting on approval.
   const [section, setSection] = useState("payments");

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, Mail, MessageCircle, Bell, Radio, Users, FileText, Workflow, Siren, ScrollText } from "lucide-react";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 
 /* ─── Design tokens — same family as the master screens ─────────────────── */
 export const inputCls =
@@ -33,22 +33,13 @@ export const ALERT_TABS = [
 
 /** Actions the user holds on one module; admins hold everything. */
 export const useAlertActions = (moduleKey) => {
-  const { permissions, isAdmin } = usePermissions();
-  if (isAdmin) return () => true;
-  const mod = (permissions || []).find((m) => m.moduleKey === moduleKey);
-  const set = new Set((mod?.actions || []).map((a) => String(a).toUpperCase()));
-  return (action) => set.has(action);
+  const can = useCan();
+  return (action) => can(moduleKey, action);
 };
 
 const useVisibleTabs = () => {
-  const { permissions, isAdmin } = usePermissions();
-  return useMemo(() => {
-    if (isAdmin) return ALERT_TABS;
-    return ALERT_TABS.filter((t) => {
-      const mod = (permissions || []).find((m) => m.moduleKey === t.key);
-      return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes("VIEW_MENU");
-    });
-  }, [permissions, isAdmin]);
+  const can = useCan();
+  return useMemo(() => ALERT_TABS.filter((t) => can(t.key, "VIEW_MENU")), [can]);
 };
 
 export const AlertsShell = ({ title, description, actions, children }) => {

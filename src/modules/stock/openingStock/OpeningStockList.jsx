@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, PackageOpen, Users, RotateCcw, Search, Eye, Pencil, ChevronRight } from "lucide-react";
 import Pagination from "@/shared/ui/pagination/Pagination";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { Modal, SearchableSelect, inputCls, unitLabel } from "@/modules/stock/shared/StockSharedUI";
 import { PersonCell } from "@/modules/stock/inventoryTransfer/shared";
 import DateRangeButton from "@/modules/stock/shared/DateRangeButton";
@@ -12,12 +12,6 @@ import { entryApi } from "./openingStockApi";
 import { kindConfig } from "./openingKinds";
 import { fmtDate } from "@/modules/stock/inventory/itemBadges";
 import { KindBadge, personSummary } from "@/modules/stock/people/PersonSearch";
-
-export const canDo = (permissions, isAdmin, action, moduleKey = "opening-stock") => {
-  if (isAdmin) return true;
-  const mod = (permissions || []).find((m) => m.moduleKey === moduleKey);
-  return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
-};
 
 export const StatusBadge = ({ status }) => (
   <span
@@ -101,9 +95,9 @@ const OpeningStockList = ({ kind = "STORE" }) => {
   const cfg = kindConfig(kind);
   const api = useMemo(() => entryApi(cfg.kind), [cfg.kind]);
   const issued = cfg.kind === "ISSUED";
-  const { permissions, isAdmin } = usePermissions();
-  const canCreate = canDo(permissions, isAdmin, "CREATE", cfg.moduleKey);
-  const canUpdate = canDo(permissions, isAdmin, "UPDATE", cfg.moduleKey);
+  const can = useCan();
+  const canCreate = can(cfg.moduleKey, "CREATE");
+  const canUpdate = can(cfg.moduleKey, "UPDATE");
 
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { ArrowLeft, PackageCheck, Search, Ban, CircleSlash, XCircle, Repeat } from "lucide-react";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { Modal, inputCls, unitLabel } from "@/modules/stock/shared/StockSharedUI";
 import { ConditionBadge, SourceBadge, WarrantyBadge } from "@/modules/stock/inventory/itemBadges";
 import { fetchRequest, fetchAvailableUnits, issueItems, receiveItems, swapItem, shortCloseRequest, rejectRequest, closeRequestLine } from "./itemRequestApi";
@@ -28,12 +28,6 @@ import {
   hasIssueSide,
   hasReturnSide,
 } from "./requestUi";
-
-export const canDo = (permissions, isAdmin, action) => {
-  if (isAdmin) return true;
-  const mod = (permissions || []).find((m) => m.moduleKey === "item-requests");
-  return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
-};
 
 const isUnitLine = (line) => line.trackingMethod === "individual";
 
@@ -608,7 +602,8 @@ const LinesTable = ({ request, open, canCloseLine, onCloseLine }) => (
 /* ============================================================= */
 const ItemRequestDetail = ({ requestId }) => {
   const router = useRouter();
-  const { permissions, isAdmin } = usePermissions();
+  const can = useCan();
+  const canDo = (action) => can("item-requests", action);
   const [request, setRequest] = useState(null);
   const [error, setError] = useState(null);
   const [issuing, setIssuing] = useState(false);
@@ -629,14 +624,14 @@ const ItemRequestDetail = ({ requestId }) => {
 
   const open = request && ["PENDING", "PARTIAL"].includes(request.status);
   const anyFree = !!request?.lines?.some((l) => l.remainingQty > 0 && l.availableQty > 0);
-  const canIssue = open && hasIssueSide(request.type) && request.remainingQty > 0 && canDo(permissions, isAdmin, "ISSUE");
-  const canReceive = open && hasReturnSide(request.type) && request.returnRemainingQty > 0 && canDo(permissions, isAdmin, "RECEIVE");
+  const canIssue = open && hasIssueSide(request.type) && request.remainingQty > 0 && canDo("ISSUE");
+  const canReceive = open && hasReturnSide(request.type) && request.returnRemainingQty > 0 && canDo("RECEIVE");
   const isReplace = request?.type === "REPLACE";
   const moved = (request?.issuedQty || 0) > 0 || (request?.returnReceivedQty || 0) > 0;
-  const canClose = open && moved && canDo(permissions, isAdmin, "SHORT_CLOSE");
-  const canCloseLine = open && hasIssueSide(request.type) && canDo(permissions, isAdmin, "SHORT_CLOSE");
-  const canReject = request?.status === "PENDING" && !moved && canDo(permissions, isAdmin, "REJECT");
-  const canSwap = open && isReplace && canDo(permissions, isAdmin, "RECEIVE") && canDo(permissions, isAdmin, "ISSUE");
+  const canClose = open && moved && canDo("SHORT_CLOSE");
+  const canCloseLine = open && hasIssueSide(request.type) && canDo("SHORT_CLOSE");
+  const canReject = request?.status === "PENDING" && !moved && canDo("REJECT");
+  const canSwap = open && isReplace && canDo("RECEIVE") && canDo("ISSUE");
   const extra = useMemo(() => Object.entries(request?.subscriber?.extraFields || {}).filter(([, v]) => v), [request]);
   const lineName = (id) => request?.lines?.find((l) => String(l._id) === String(id))?.categoryPath || "";
 

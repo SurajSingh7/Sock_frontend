@@ -19,7 +19,7 @@ import { api } from "@/lib/apiClient";
 import { API_ENDPOINTS } from "@/constants/api";
 import { fetchLeafCategories, fetchScopedBranches, fetchProductOptions, fetchVendors } from "@/modules/stock/shared/lookupsApi";
 import { reportFaulty } from "@/modules/stock/repairs/repairApi";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import Pagination from "@/shared/ui/pagination/Pagination";
 import DateRangeButton from "@/modules/stock/shared/DateRangeButton";
 import {
@@ -469,10 +469,7 @@ export const ItemDetailsView = ({ card, onBack, timelineUrl = EP.timeline, badge
 
 const ItemInventory = () => {
   const searchParams = useSearchParams();
-  const { permissions, isAdmin } = usePermissions();
-  const canReportFaulty =
-    isAdmin ||
-    ((permissions || []).find((m) => m.moduleKey === "repairs")?.actions || []).map((a) => String(a).toUpperCase()).includes("REPORT");
+  const canReportFaulty = useCan()("repairs", "REPORT");
 
   const [rows, setRows] = useState([]);
   const [listFields, setListFields] = useState([]);

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, ArrowRight, AlertTriangle, Search, MoreVertical, Info, ChevronRight, RotateCcw } from "lucide-react";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { Modal, inputCls, unitLabel } from "@/modules/stock/shared/StockSharedUI";
 
 /* ── Words and colours ────────────────────────────────────────────────── */
@@ -498,17 +498,13 @@ export const ReasonDialog = ({ title, message, label = "Reason", placeholder, re
 /* ── Who may do what ──────────────────────────────────────────────────── */
 
 export const useTransferAccess = () => {
-  const { permissions, isAdmin } = usePermissions();
-  const of = (key) => ((permissions || []).find((m) => m.moduleKey === key)?.actions || []).map((a) => String(a).toUpperCase());
-  const mine = of("my-stock-requests");
-  const toUs = of("stock-requests-to-us");
-  const has = (list, a) => isAdmin || list.includes(a);
+  const can = useCan();
   return {
     // My Requests — ask, then All Received / Report Problem.
-    canRequest: has(mine, "CREATE"),
-    canReceive: has(mine, "RECEIVE"),
+    canRequest: can("my-stock-requests", "CREATE"),
+    canReceive: can("my-stock-requests", "RECEIVE"),
     // Requests to Us — Send (and Correct & Resend), Decline.
-    canSend: has(toUs, "SEND"),
-    canDecline: has(toUs, "DECLINE"),
+    canSend: can("stock-requests-to-us", "SEND"),
+    canDecline: can("stock-requests-to-us", "DECLINE"),
   };
 };

@@ -8,7 +8,7 @@ import {
   CircleCheck, Repeat, CircleX, ExternalLink,
 } from "lucide-react";
 import { fetchScopedBranches } from "@/modules/stock/shared/lookupsApi";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import Pagination from "@/shared/ui/pagination/Pagination";
 import { Modal, SearchableSelect, inputCls, unitLabel } from "@/modules/stock/shared/StockSharedUI";
 import { SourceBadge, WarrantyBadge, fmtDate } from "@/modules/stock/inventory/itemBadges";
@@ -26,12 +26,6 @@ import { fetchRepairs, fetchRepairCounts, fetchRepairVendors, sendForRepair, rep
     Replaced ── Old Unit Returned → back in stock / Faulty
   Writing a unit off as dead is Dead Items (with approval), not here.
 */
-
-const canDo = (permissions, isAdmin, action) => {
-  if (isAdmin) return true;
-  const mod = (permissions || []).find((m) => m.moduleKey === "repairs");
-  return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
-};
 
 const TABS = [
   { value: "FAULTY", label: "Faulty", active: "border-amber-500 bg-amber-500 text-white", idle: "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100" },
@@ -401,8 +395,7 @@ const RepairCell = ({ r }) => {
 };
 
 const RepairList = () => {
-  const { permissions, isAdmin } = usePermissions();
-  const canManage = canDo(permissions, isAdmin, "MANAGE");
+  const canManage = useCan()("repairs", "MANAGE");
 
   // Product Summary links straight to a tab (?status=IN_REPAIR …).
   const searchParams = useSearchParams();

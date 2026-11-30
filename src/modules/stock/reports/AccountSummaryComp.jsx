@@ -10,7 +10,7 @@ import { RotateCcw, Users, Receipt, Percent, FileMinus, IndianRupee, Wallet, Ale
 import { SearchableSelect, Modal, inputCls, money } from "@/modules/stock/shared/StockSharedUI";
 import { STAGE_ORDER, stageMeta } from "@/modules/stock/shared/ledgerStages";
 import { PAYMENT_MODE_LABEL } from "@/modules/stock/shared/paymentStatus";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { anchorRect } from "@/modules/stock/shared/anchorRect";
 import VendorLedgerDetail from "@/modules/stock/vendorLedger/VendorLedgerDetail";
 import PeriodPicker, { allTimePeriod } from "@/modules/stock/vendorLedger/PeriodPicker";
@@ -235,12 +235,7 @@ const AccountSummaryComp = () => {
 
   // The ledger reads /vendor-ledger, so the menu offers it only to whoever
   // that route would let in.
-  const { permissions, isAdmin } = usePermissions();
-  const canLedger = useMemo(() => {
-    if (isAdmin) return true;
-    const mod = (permissions || []).find((m) => m.moduleKey === "vendor-ledger");
-    return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes("READ");
-  }, [permissions, isAdmin]);
+  const canLedger = useCan()("vendor-ledger", "READ");
   const COLS = 12;
 
   useEffect(() => {

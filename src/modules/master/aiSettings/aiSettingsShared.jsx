@@ -4,7 +4,6 @@ import React from "react";
 import { Check } from "lucide-react";
 import { api } from "@/lib/apiClient";
 import { API_ENDPOINTS } from "@/constants/api";
-import { usePermissions } from "@/context/PermissionContext";
 
 /* Shared by the AI Settings page and Add Invoice's "Change model" popup. */
 
@@ -19,13 +18,6 @@ const USD_TO_INR = 85;
 export const perInvoiceInr = (m) => ((5000 * m.inputPerM + 1500 * m.outputPerM) / 1_000_000) * USD_TO_INR;
 const inr = (n) => (n < 1 ? `~₹${n.toFixed(2)}` : `~₹${n.toFixed(1)}`);
 
-/** Whether the viewer holds `action` on `moduleKey` (admins hold everything). */
-export const useCan = () => {
-  const { permissions, isAdmin } = usePermissions() || {};
-  return (moduleKey, action) =>
-    !!isAdmin ||
-    ((permissions || []).find((m) => m.moduleKey === moduleKey)?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
-};
 
 export const ModelPicker = ({ models, value, onChange, disabled }) => (
   <div className="space-y-2">

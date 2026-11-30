@@ -7,7 +7,7 @@ import { poAction, fetchPoBoard, poPdfUrl } from "./purchaseOrderApi";
 import { resetTrackingOrder } from "@/modules/stock/tracking-orders/trackingApi";
 import { fetchVendors, fetchLeafCategories, fetchProductOptions, fetchScopedBranches } from "@/modules/stock/shared/lookupsApi";
 import DateRangeButton from "@/modules/stock/shared/DateRangeButton";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import POCreateView from "./Pocreateview";
 import PODetailsView from "./Podetailsview";
 import Pagination from "@/shared/ui/pagination/Pagination";
@@ -54,17 +54,6 @@ const STATUS_META = {
   GENERATED: { label: "PO Generated", badge: "bg-sky-50 text-sky-700 ring-sky-200", dot: "bg-sky-500", border: "border-l-sky-400" },
   APPROVED: { label: "PO Approved", badge: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500", border: "border-l-emerald-400" },
   REJECTED: { label: "PO Rejected", badge: "bg-rose-50 text-rose-700 ring-rose-200", dot: "bg-rose-500", border: "border-l-rose-400" },
-};
-
-/*
-  Whether this user holds one action on a module. Reset Order has its own
-  permission, so it is checked before the menu is drawn rather than left to
-  the server's 403. Admins bypass every permission server-side, so here too.
-*/
-const canDo = (permissions, isAdmin, action, moduleKey) => {
-  if (isAdmin) return true;
-  const mod = (permissions || []).find((m) => m.moduleKey === moduleKey);
-  return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
 };
 
 const TAB_STYLES = {
@@ -715,8 +704,9 @@ const ActionBar = ({ row, on, canReset }) => {
 /* ============================================================= */
 
 const PurchaseOrderPage = () => {
-  const { permissions, isAdmin } = usePermissions();
-  const canReset = canDo(permissions, isAdmin, "RESET_ORDER", "purchase-orders");
+  // Reset Order has its own permission, so it is checked before the menu is
+  // drawn rather than left to the server's 403.
+  const canReset = useCan()("purchase-orders", "RESET_ORDER");
   const [view, setView] = useState({ mode: "board" });
   const [board, setBoard] = useState([]);
   const [counts, setCounts] = useState({ ALL: 0, PO_PENDING: 0, GENERATED: 0, APPROVED: 0, REJECTED: 0 });
