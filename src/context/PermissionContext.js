@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { fetchAuthData as fetchHrmsAuth, fetchMyPermissions } from '@/modules/core/auth/authApi';
 
@@ -109,11 +109,33 @@ export const PermissionProvider = ({ children }) => {
     fetchAuthData();
   }, []);
 
+  // moduleKey → Set of granted actions. The server sends them as
+  // `allowedActions` (access-control service getEffectivePermissions); this is
+  // the only place that reads that field, so screens never touch raw rows.
+  const actionsByModule = useMemo(
+    () =>
+      new Map(
+        (permissions || []).map((m) => [
+          m.moduleKey,
+          new Set((m.allowedActions || []).map((a) => String(a).toUpperCase())),
+        ])
+      ),
+    [permissions]
+  );
+
+  // Whether the user holds `action` on `moduleKey`. Admins hold everything,
+  // matching the server, which lets admins past every permission check.
+  const can = useCallback(
+    (moduleKey, action) => isAdmin || !!actionsByModule.get(moduleKey)?.has(String(action).toUpperCase()),
+    [isAdmin, actionsByModule]
+  );
+
   return (
     <PermissionContext.Provider
       value={{
         permissions,
         isAdmin,
+        can,
         branchId,
         branchName,
         userData,
@@ -129,3 +151,6 @@ export const PermissionProvider = ({ children }) => {
 };
 
 export const usePermissions = () => useContext(PermissionContext);
+
+/** `can(moduleKey, action)` — the one way screens gate buttons and menus. */
+export const useCan = () => useContext(PermissionContext).can;

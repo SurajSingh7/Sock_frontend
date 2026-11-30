@@ -10,7 +10,7 @@ import { CalendarDays, RotateCcw, Lock, Layers, MoreVertical, Eye, Info, FileMin
 import { SearchableSelect, Modal, inputCls, money } from "@/modules/stock/shared/StockSharedUI";
 import { paymentTermShort, paymentTermLabel } from "@/modules/stock/shared/paymentTerms";
 import { PAYMENT_STATE, PAYABLE_OPTIONS, PAYABLE_FILTER } from "@/modules/stock/shared/paymentStatus";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { anchorRect } from "@/modules/stock/shared/anchorRect";
 import MiscPopup from "@/modules/stock/shared/MiscPopup";
 import { InvoiceFilePopup, NetPayablePopup } from "@/modules/stock/shared/InvoiceInfoPopups";
@@ -350,19 +350,14 @@ const SchedulePaymentPopup = ({ row, onClose, onDone }) => {
 /* ============================================================= */
 
 const InvoiceListComp = () => {
-  const { permissions, isAdmin } = usePermissions();
+  const can = useCan();
   /*
     Two writes on this screen, each with its own action: scheduling changes
     WHEN money leaves, and a debit note claims money back for faulty goods
     (then goes to review and approval). Misc charges are accounts' own.
   */
-  const myActions = useMemo(() => {
-    if (isAdmin) return null; // admins bypass server-side too
-    const mod = (permissions || []).find((m) => m.moduleKey === "invoice-list");
-    return new Set((mod?.actions || []).map((a) => String(a).toUpperCase()));
-  }, [permissions, isAdmin]);
-  const canSchedule = myActions === null || myActions.has("SCHEDULE_PAYMENT");
-  const canRaiseDn = myActions === null || myActions.has("RAISE_DEBIT_NOTE");
+  const canSchedule = can("invoice-list", "SCHEDULE_PAYMENT");
+  const canRaiseDn = can("invoice-list", "RAISE_DEBIT_NOTE");
   const [dnView, setDnView] = useState(null); // { row, adjustment? } — the debit note page
 
   const [rows, setRows] = useState([]);

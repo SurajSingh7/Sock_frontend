@@ -15,7 +15,7 @@ import {
   APPROVAL_STATUS, approvalMeta, PAYMENT_STATE, paymentStateMeta,
   PAYABLE_FILTER,
 } from "@/modules/stock/shared/paymentStatus";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { DebitNoteCell, DebitNoteHistoryPopup } from "@/modules/stock/invoiceList/DebitNoteParts";
 import DebitNoteQueue from "@/modules/stock/invoiceList/DebitNoteQueue";
 import RecordPaymentView from "@/modules/stock/payments/RecordPaymentView";
@@ -514,17 +514,11 @@ const TdsEditPopup = ({ invoice, onClose, onDone }) => {
 /* ============================================================= */
 
 const PaymentsComp = () => {
-  const { permissions, isAdmin } = usePermissions();
-  const myActions = useMemo(() => {
-    if (isAdmin) return null;
-    const mod = (permissions || []).find((m) => m.moduleKey === "payments");
-    return new Set((mod?.actions || []).map((a) => String(a).toUpperCase()));
-  }, [permissions, isAdmin]);
-  const can = (a) => myActions === null || myActions.has(a);
-  const canManage = can("MANAGE_ADJUSTMENT");
-  const canRequest = can("REQUEST_PAYMENT_APPROVAL");
-  const canPay = can("ENTER_PAYMENT");
-  const canReviewDn = can("REVIEW_DEBIT_NOTE");
+  const can = useCan();
+  const canManage = can("payments", "MANAGE_ADJUSTMENT");
+  const canRequest = can("payments", "REQUEST_PAYMENT_APPROVAL");
+  const canPay = can("payments", "ENTER_PAYMENT");
+  const canReviewDn = can("payments", "REVIEW_DEBIT_NOTE");
 
   // Two views: the invoices themselves, and the debit notes waiting on review.
   const [tab, setTab] = useState("invoices");

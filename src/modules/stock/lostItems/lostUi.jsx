@@ -80,11 +80,10 @@ export const ProductsCell = ({ entry }) => {
 
 // Who may do what in a family — make entries, and decide them.
 export const useLostAccess = (family = "lost") => {
-  const { permissions, isAdmin, userData } = usePermissions();
-  const of = (key) => ((permissions || []).find((m) => m.moduleKey === key)?.actions || []).map((a) => String(a).toUpperCase());
+  const { can, userData } = usePermissions();
   return {
-    canCreate: isAdmin || of(FAMILIES[family].items.module).includes("CREATE"),
-    canApprove: isAdmin || of(FAMILIES[family].approval.module).includes("APPROVE"),
+    canCreate: can(FAMILIES[family].items.module, "CREATE"),
+    canApprove: can(FAMILIES[family].approval.module, "APPROVE"),
     // Only whoever made a rejected entry may fix and resend it.
     isMine: (entry) => !!userData?.employeeCode && entry?.createdBy?.employeeCode === userData.employeeCode,
   };

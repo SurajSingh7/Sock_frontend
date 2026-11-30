@@ -4,11 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { ArrowLeft, Plus, FileSpreadsheet, Trash2, Send, Save, AlertTriangle, CopyPlus, UserRound, ClipboardList, Boxes, Building2, CalendarDays, MessageSquareText, PackageOpen, Receipt, Store, IndianRupee, ShieldCheck, Pencil } from "lucide-react";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { Modal, SearchableSelect, unitLabel } from "@/modules/stock/shared/StockSharedUI";
 import { fmtDate } from "@/modules/stock/inventory/itemBadges";
 import { PersonSearch, PersonCard } from "@/modules/stock/people/PersonSearch";
-import { canDo, StatusBadge } from "./OpeningStockList";
+import { StatusBadge } from "./OpeningStockList";
 import { ProductPickerModal, ExcelUploadModal, ConfirmModal } from "./OpeningStockModals";
 import { entryApi } from "./openingStockApi";
 import { kindConfig } from "./openingKinds";
@@ -386,7 +386,7 @@ const OpeningStockEditor = ({ entryId, kind = "STORE", mode = "edit" }) => {
   const cfg = kindConfig(kind);
   const issued = cfg.kind === "ISSUED";
   const api = useMemo(() => entryApi(cfg.kind), [cfg.kind]);
-  const { permissions, isAdmin } = usePermissions();
+  const can = useCan();
   const isNew = entryId === "new";
 
   const [loading, setLoading] = useState(true);
@@ -408,11 +408,11 @@ const OpeningStockEditor = ({ entryId, kind = "STORE", mode = "edit" }) => {
 
   const isDraft = !entry || entry.status === "DRAFT";
   const viewOnly = !isNew && mode === "view";
-  const canEdit = isDraft && canDo(permissions, isAdmin, isNew ? "CREATE" : "UPDATE", cfg.moduleKey);
+  const canEdit = isDraft && can(cfg.moduleKey, isNew ? "CREATE" : "UPDATE");
   const editable = canEdit && !viewOnly;
   // Post is offered on a new entry too — it saves first, then posts.
-  const canPost = isDraft && !viewOnly && canDo(permissions, isAdmin, "POST", cfg.moduleKey);
-  const canDelete = isDraft && !isNew && !viewOnly && canDo(permissions, isAdmin, "DELETE", cfg.moduleKey);
+  const canPost = isDraft && !viewOnly && can(cfg.moduleKey, "POST");
+  const canDelete = isDraft && !isNew && !viewOnly && can(cfg.moduleKey, "DELETE");
   const editPath = (id) => `${cfg.path}/${id}/edit`;
 
   // Server issues are by line index in the order sent — pin them to the

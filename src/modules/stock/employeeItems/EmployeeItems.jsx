@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { Search, UserCheck, Undo2 } from "lucide-react";
 import { api } from "@/lib/apiClient";
 import { API_ENDPOINTS } from "@/constants/api";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { Modal, inputCls, unitLabel } from "@/modules/stock/shared/StockSharedUI";
 import { PersonSearch, PersonCard } from "@/modules/stock/people/PersonSearch";
 import { ConditionBadge, SourceBadge, WarrantyBadge, fmtDate } from "@/modules/stock/inventory/itemBadges";
@@ -22,12 +22,6 @@ import { ReturnStateFields, emptyReturnState, returnStateOk, returnStateBody } f
 const BASE = API_ENDPOINTS.inventory.employeeItems.base;
 const call = async (path, { method = "GET", body } = {}, fallback = "Request failed") =>
   (method === "POST" ? await api.post(path, body, { fallback }) : await api.get(path, { fallback })).data;
-
-const canDo = (permissions, isAdmin, action) => {
-  if (isAdmin) return true;
-  const mod = (permissions || []).find((m) => m.moduleKey === "employee-items");
-  return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
-};
 
 const TABS = [
   { value: "stock", label: "Assign from Stock" },
@@ -145,9 +139,9 @@ const UnitTable = ({ rows, picked, onToggle, extraColumn }) => (
 );
 
 const EmployeeItems = () => {
-  const { permissions, isAdmin } = usePermissions();
-  const canAssign = canDo(permissions, isAdmin, "ASSIGN");
-  const canReturn = canDo(permissions, isAdmin, "RETURN");
+  const can = useCan();
+  const canAssign = can("employee-items", "ASSIGN");
+  const canReturn = can("employee-items", "RETURN");
   const [tab, setTab] = useState("stock");
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");

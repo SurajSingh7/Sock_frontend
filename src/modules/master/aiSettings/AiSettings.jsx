@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Sparkles, KeyRound, PlugZap, RefreshCw } from "lucide-react";
-import { aiApi, useCan, ModelPicker } from "./aiSettingsShared";
+import { useCan } from "@/context/PermissionContext";
+import { aiApi, ModelPicker } from "./aiSettingsShared";
 
 /* ============================================================= */
 /* AI Settings — which Claude model reads uploaded invoices on   */

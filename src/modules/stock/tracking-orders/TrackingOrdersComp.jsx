@@ -17,7 +17,7 @@ import StatusTracker from "./StatusTracker";
 import { TRACKING_STATUS_META as STATUS_META, TRACKING_STATUS as TS } from "./trackingStatus";
 import InvoiceReceiveView from "./InvoiceReceiveView";
 import AddInvoicePopup from "./AddInvoicePopup";
-import { usePermissions } from "@/context/PermissionContext";
+import { useCan } from "@/context/PermissionContext";
 import { anchorRect } from "@/modules/stock/shared/anchorRect";
 import { MAIL_MODE_META } from "@/modules/stock/purchaseOrder/SendMailPopup";
 import StateChangeInfo from "@/modules/stock/purchaseOrder/StateChangeInfo";
@@ -61,21 +61,6 @@ const RECEIVING_FLOW_STATUSES = new Set([TS.PO_APPROVED, TS.AWAITING_DELIVERY, T
 // deliberately untouched — CLOSED_SHORT is absent from it, which is what stops
 // Add Items, on the server as well as here.
 const SHORT_CLOSABLE_STATUSES = new Set([TS.PARTLY_RECEIVED]);
-
-/*
-  Whether this user holds one action on the tracking-orders module.
-
-  The board's other buttons don't check permissions client-side — the backend
-  403s on click and that is good enough for an action everyone with the page
-  has. Short close and reopen were given their own permissions precisely so
-  most people never see them, so here the check has to happen before render.
-  Admins bypass every permission server-side, so they bypass it here too.
-*/
-const canDo = (permissions, isAdmin, action, moduleKey = "tracking-orders") => {
-  if (isAdmin) return true;
-  const mod = (permissions || []).find((m) => m.moduleKey === moduleKey);
-  return (mod?.actions || []).map((a) => String(a).toUpperCase()).includes(action);
-};
 
 /* ============================================================= */
 /* Searchable status filter — same pattern as the PO Approval     */
@@ -1541,10 +1526,14 @@ const TrackingOrderCard = ({ quotationNumber, row, refreshSignal, onAddEntity, o
 
 const TrackingOrdersComp = () => {
   // Resolved once here and passed down, rather than each card looking it up.
-  const { permissions, isAdmin } = usePermissions();
-  const canShortClose = canDo(permissions, isAdmin, "SHORT_CLOSE");
-  const canReopen = canDo(permissions, isAdmin, "REOPEN");
-  const canEditInvoice = canDo(permissions, isAdmin, "EDIT_INVOICE", "invoices");
+  // The board's other buttons don't check permissions client-side — the
+  // backend 403s on click, good enough for actions everyone with the page has.
+  // Short close and reopen have their own permissions precisely so most people
+  // never see them, so those are checked before render.
+  const can = useCan();
+  const canShortClose = can("tracking-orders", "SHORT_CLOSE");
+  const canReopen = can("tracking-orders", "REOPEN");
+  const canEditInvoice = can("invoices", "EDIT_INVOICE");
 
   const [view, setView] = useState({ mode: "board" });
   const [board, setBoard] = useState([]);
